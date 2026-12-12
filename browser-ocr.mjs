@@ -1,4 +1,4 @@
-import {regionsFor,rowsFromOcr} from './ocr-layout.mjs';
+import {regionsFor,rowsFromOcr} from './ocr-layout.mjs?v=3';
 import {validatePhoto} from './core.mjs';
 
 const toolkit='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist';
@@ -39,10 +39,22 @@ export function browserLines(blocks, tile, region) {
   }))}));
 }
 async function scan(file,options,status) {
-  const bitmap=await createImageBitmap(file);
   let canvas;
-  try {canvas=canvasFor(bitmap,options.rotation);}
-  finally {bitmap.close();}
+  try {
+    const bitmap=await createImageBitmap(file);
+    try {canvas=canvasFor(bitmap,options.rotation);}
+    finally {bitmap.close();}
+  } catch {
+    const url=URL.createObjectURL(file);
+    try {
+      const img=new Image();
+      img.src=url;
+      await img.decode();
+      canvas=canvasFor(img,options.rotation);
+    } catch {
+      throw new DOMException('이 사진 형식을 열 수 없습니다. JPG 또는 PNG로 저장해 다시 선택하세요.','UnsupportedPhoto');
+    } finally {URL.revokeObjectURL(url);}
+  }
   const worker=await tool(status);
   const regions=regionsFor(options.layout);
   const lines=[];
@@ -71,7 +83,8 @@ export async function browserOcr(file,options,status) {
     return await Promise.race([scan(file,options,status),new Promise((_,reject)=>{
       timer=setTimeout(()=>reject(Error('사진 인식 시간이 초과됐습니다. 사진을 나눠 다시 시도하세요.')),120000);
     })]);
-  } catch {
+  } catch (error) {
+    if(error.name==='UnsupportedPhoto') throw error;
     const previous=currentWorker;
     currentWorker=undefined;
     previous?.then(worker=>worker.terminate()).catch(()=>{});

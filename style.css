@@ -189,3 +189,7 @@ progress, progress::-webkit-progress-bar { background:#e4e9f3; }
   .exam-actions { display:grid; grid-template-columns:1fr 1fr; }
   .exam-actions button { min-width:0; }
 }
+
+#previews > details > .preview { max-height: 220px; }
+#previews > details > button { margin: 5px 4px 7px 0; }
+#previews > details > .primary { width: 100%; }

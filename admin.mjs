@@ -44,12 +44,39 @@ export function setupAdmin(store,{mobileOcr}={}) {
     $('files').value = $('camera').value = '';
   }
   for (const id of ['files','camera']) $(id).onchange = event => {
-    for (const file of event.target.files) {
+    const files=Array.from(event.target.files);
+    if (!files.length) return;
+    event.target.value='';
+    if (mobileOcr) {
+      photos=photos.filter(p=>!p.syntheticBatch);
+      syntheticBatch=false;
+      for (const source of sources) {
+        const g=current().groups[source];
+        const retained=g.words.filter(w=>!w.synthetic);
+        if(retained.length!==g.words.length) {
+          g.words=retained;
+          g.confirmed=false;
+          if(!retained.length){g.from=null;g.to=null;}
+        }
+        catalog[source]=catalog[source].filter(w=>!w.synthetic);
+      }
+      $('photoClasses')?.remove();
+      attempt(()=>{store.write('analysis',{photos,synthetic:false});persist();saveCatalog();});
+      render();
+    }
+    status(files.length+'장 선택됨. 사진 종류와 방향을 확인하고 사진 읽기를 누르세요.');
+    for (const file of files) {
       const url = URL.createObjectURL(file);
       previews.push(url);
       const panel = document.createElement('details');
+      panel.open=true;
       const title = document.createElement('summary');
       title.textContent = file.name;
+      const photoStatus=document.createElement('p');
+      photoStatus.className='assignment';
+      photoStatus.setAttribute('role','status');
+      photoStatus.textContent='사진 선택 완료 · 인식 대기';
+      const report=message=>{photoStatus.textContent=message;status(message);};
       previewPanels.set(url,panel);
       const area = document.createElement('div');
       area.className = 'preview';
@@ -63,16 +90,16 @@ export function setupAdmin(store,{mobileOcr}={}) {
       for (const [key,name] of [['paper','유인물 두 열'],['single','단어장 한 쪽'],['spread','단어장 펼친 두 쪽']]) {
         layout.add(new Option(name,key));
       }
-      let page = null;
-      const analyze = button('이 사진 로컬 인식',async()=>{
+      let page = previews.length;
+      const analyze = button('이 사진 읽기',async()=>{
         const targetDate=range.value;
-        if (!Number.isInteger(page) || page<1) {status('사진의 쪽 번호를 입력하세요.');return;}
+        if (!Number.isInteger(page) || page<1) {report('사진의 쪽 번호를 입력하세요.');return;}
         analyze.disabled=true;
-        status('사진 인식을 시작합니다…');
+        report('사진 인식을 시작합니다…');
         try {
           const options={layout:layout.value,page,rotation:angle%360};
           let result;
-          if(mobileOcr) result=await mobileOcr(file,options,status);
+          if(mobileOcr) result=await mobileOcr(file,options,report);
           else {
             const query=new URLSearchParams(options);
             const response=await fetch('./admin/ocr?'+query,{method:'POST',body:file,
@@ -86,15 +113,17 @@ export function setupAdmin(store,{mobileOcr}={}) {
           const retained=photos.filter(old=>!old.localOcrId || old.localOcrId!==url);
           const manual=retained.filter(old=>!old.syntheticBatch);
           loadPhotos([...manual,{...recognized,localOcrId:url,photoLabel:file.name}],false);
-          status(recognized.words.length+'개 후보를 가져왔습니다. 번호, 영단어, 뜻, 행과 열을 원본과 확인하세요. 날짜·색·괄호는 직접 확인하세요.');
-        } catch (error) {status(error.message);}
+          report(recognized.words.length+'개 후보를 가져왔습니다. 번호, 영단어, 뜻, 행과 열을 원본과 확인하세요. 날짜·색·괄호는 직접 확인하세요.');
+        } catch (error) {report(error.message);}
         finally {analyze.disabled=false;}
       });
-      panel.append(title,button('90° 회전',()=>photo.style.setProperty('--angle',(angle+=90)+'deg')),
+      analyze.className='primary';
+      panel.append(title,photoStatus,button('90° 회전',()=>photo.style.setProperty('--angle',(angle+=90)+'deg')),
         button('확대 / 축소',()=>photo.classList.toggle('zoom')),area,layout,
         form('첫 쪽 번호 (유인물은 앞쪽부터 1, 2 …)','number',page,value=>page=value),analyze);
       $('previews').append(panel);
     }
+    $('previews').firstElementChild?.scrollIntoView({block:'nearest'});
   };
   function render() {
     const draft = current();

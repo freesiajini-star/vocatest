@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f7f4ed">
 <title>Voca Test · 시험 자료 관리</title>
-<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./style.css?v=mobile3">
 </head>
 <body class="admin-page" data-hosted="true">
 <main class="shell">
@@ -27,16 +27,16 @@
     <section id="readiness" class="panel" aria-label="준비 상태"></section>
     <section class="panel photo-panel" aria-labelledby="photo-title">
       <h2 id="photo-title">사진 등록</h2>
-      <p class="hint">카메라로 찍거나 사진을 선택하세요. 사진은 이 기기에서 읽고, 초안은 이 브라우저에 저장됩니다.</p>
+      <p class="hint">카메라로 찍거나 사진을 선택하세요. 선택하면 아래에 사진이 펼쳐집니다. 사진 종류와 방향을 확인하고 이 사진 읽기를 누르세요.</p>
       <div class="upload-fields">
         <label>사진 여러 장 <input id="files" type="file" accept="image/*" multiple></label>
         <label>카메라 <input id="camera" type="file" accept="image/*" capture="environment"></label>
       </div>
       <div id="previews"></div>
       <details class="import-options">
-        <summary>분석 파일 또는 예제 가져오기</summary>
+        <summary>분석 결과 가져오기</summary>
         <label>사진 분석 JSON <input id="analysis" type="file" accept="application/json,.json"></label>
-        <button id="mock">예제 분석 불러오기</button>
+        <button id="mock" hidden>예제 분석 불러오기</button>
       </details>
       <button id="discard" class="text-button">사진 미리보기 폐기</button>
     </section>
@@ -55,7 +55,7 @@
     </div>
   </section>
 </main>
-<script type="module" src="./admin-entry.mjs?v=mobile2"></script>
+<script type="module" src="./admin-entry.mjs?v=mobile3"></script>
 </body>
 </html>
 

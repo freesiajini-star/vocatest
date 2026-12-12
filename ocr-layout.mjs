@@ -4,7 +4,8 @@ export function regionsFor(layout) {
   const halves = layout==='single' ? [{x:0,w:1}] : [{x:0,w:.52},{x:.48,w:.52}];
   return halves.flatMap((half,id)=>[upper,lower].map(band=>({...band,...half,id})));
 }
-const numberToken = /^\d{1,5}$/u;
+const numberToken = /^\d{1,5}[.)·:]?$/u;
+const numberFrom = text => Number(text.replace(/[.)·:]$/u,''));
 const englishToken = /^[A-Za-z]+(?:[-’'][A-Za-z]+)*$/u;
 const hangul = /[가-힣]/u;
 const centerY = word => word.box[1]+word.box[3]/2;
@@ -19,7 +20,7 @@ function spatialLines(lines,layout,found) {
   for (const [region,entries] of regions) {
     const tokens=entries.flatMap(entry=>entry.words);
     const edge=region===0 ? 0 : .48;
-    const numbers=tokens.filter(w=>numberToken.test(w.text) && !found.has(Number(w.text)) &&
+    const numbers=tokens.filter(w=>numberToken.test(w.text) && !found.has(numberFrom(w.text)) &&
       w.box[0]>=edge && w.box[0]<edge+(layout==='single'?.31:.24));
     for (const number of numbers) {
       const english=tokens.filter(token=>englishToken.test(token.text) && nearby(number,token,-.003,.19))
@@ -39,11 +40,12 @@ export function rowsFromOcr(lines,{layout,rotation,page}) {
   const candidates=new Map();
   function collect(line) {
     const words=line.words.toSorted((a,b)=>a.box[0]-b.box[0]);
-    const numberWord=words[0];
-    if (!numberWord || !numberToken.test(numberWord.text) || !englishToken.test(words[1]?.text||'')) return;
-    const number=Number(numberWord.text);
+    const start=words.findIndex(word=>!/^[-|□☐•·]+$/u.test(word.text));
+    const numberWord=words[start];
+    if (!numberWord || !numberToken.test(numberWord.text) || !englishToken.test(words[start+1]?.text||'')) return;
+    const number=numberFrom(numberWord.text);
     if (!number) return;
-    const rest=words.slice(1);
+    const rest=words.slice(start+1);
     const meaningStart=rest.findIndex(word=>hangul.test(word.text));
     // Only take a contiguous run of Latin tokens after the printed number.
     const latin=[];
