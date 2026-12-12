@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f4ed">
+<title>Voca Test · 영단어 시험</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="exam-page">
+<main class="shell">
+<header class="masthead">
+  <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Voca Test</a>
+  <span class="page-label">아이 시험</span>
+</header>
+<section id="home" aria-labelledby="home-title">
+  <div class="hero">
+    <div class="hero-copy">
+      <h1 id="home-title">영단어 시험</h1>
+      <p>영단어를 듣고, 우리말 뜻을 말해 보세요.</p>
+    </div>
+    <div class="sound-art" aria-hidden="true"><div class="sound-grid"></div><div class="sound-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  </div>
+  <div class="home-grid">
+    <section class="panel daily" aria-labelledby="daily-title">
+      <h2 id="daily-title">예제 시험</h2>
+      <label for="examDate">시험 날짜</label>
+      <input id="examDate" type="date">
+      <p class="assignment" id="summary" aria-live="polite"></p>
+      <div class="buttons start-actions">
+        <button id="start" class="primary" disabled>시험 시작 <span aria-hidden="true">→</span></button>
+        <button id="restore" disabled>이어서 하기</button>
+      </div>
+      <button id="demo" class="text-button">예제 시험 시작 <span aria-hidden="true">↗</span></button>
+    </section>
+    <section class="panel preferences" aria-labelledby="preferences-title">
+      <h2 id="preferences-title">시험 설정</h2>
+      <div class="settings-fields">
+        <label>범위 <select id="scope"><option value="all">전체</option><option value="book">단어장</option><option value="paper">유인물</option><option value="weak">취약 단어</option></select></label>
+        <label>순서 <select id="order"><option value="normal">번호순</option><option value="reverse">역순</option><option value="random">무작위</option><option value="horizontal">유인물 가로</option><option value="vertical">유인물 세로</option></select></label>
+        <label>영어 음성 <select id="accent"><option value="en-US">미국식</option><option value="en-GB">영국식</option></select></label>
+      </div>
+      <p class="hint" id="voice"></p>
+    </section>
+  </div>
+</section>
+<section id="test" class="panel test-panel" aria-labelledby="test-title" hidden>
+  <div class="progress-heading"><h1 id="test-title">시험 중</h1><span id="step"></span></div>
+  <progress id="progress" aria-label="시험 진행"></progress>
+  <div class="question" data-state="idle">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <p id="status" aria-live="polite"></p>
+    <p id="heard" aria-live="polite"></p>
+  </div>
+  <div class="buttons exam-actions">
+    <button id="repeat">다시 듣기</button><button id="spell">철자 듣기</button>
+    <button id="unknown">모르겠어</button><button id="appeal">직전 답 다시 말하기</button>
+  </div>
+  <form id="manual"><label>직접 답 입력 <input id="answer" autocomplete="off" required></label><button type="submit" class="primary">제출</button></form>
+  <div class="buttons utility-actions"><button id="pause" class="text-button">일시 정지</button><button id="quit" class="text-button">시험 화면 닫기</button></div>
+</section>
+<section id="done" class="panel result-panel" aria-labelledby="result-title" hidden>
+  <h1 id="result-title">시험 결과</h1>
+  <p id="result"></p><p id="timing" class="hint"></p><ul id="missed"></ul>
+  <div class="buttons"><button id="review" class="primary">오답 무작위 복습</button><button id="appealDone">마지막 답 다시 말하기</button><button id="back">처음으로</button></div>
+</section>
+<p id="notice" class="feedback" role="status"></p>
+</main>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
