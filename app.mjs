@@ -2,7 +2,7 @@ import {command,normalize,orderWords,today} from './core.mjs';
 import {store} from './store.mjs';
 import {Exam,weakWords} from './exam.mjs';
 import {mockPhotos} from './demo-data.mjs';
-import {listen,pickVoice,speak,stopSpeech} from './speech.mjs';
+import {listen,pickVoice,speak,stopSpeech} from './speech.mjs?v=6';
 const $ = id=>document.getElementById(id);
 const recordings = new Map(['decide','decision','careful'].map(word=>[word,'./audio/'+word+'.ogg']));
 const demoRecording = (text,lang)=>lang==='en-US' ? recordings.get(text.toLowerCase()) : undefined;
