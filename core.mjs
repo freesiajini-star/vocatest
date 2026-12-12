@@ -1,5 +1,16 @@
 export const sources = ['book','paper'];
-export const today = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
+export const today = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(now);
+export function isExamDate(value) {
+  if (typeof value!=='string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
+  const date=new Date(value+'T00:00:00Z');
+  return Number.isFinite(+date) && date.toISOString().slice(0,10)===value && [1,3,5].includes(date.getUTCDay());
+}
+export function nextExamDate(from=today()) {
+  const date=new Date(from+'T00:00:00Z');
+  if (!Number.isFinite(+date) || date.toISOString().slice(0,10)!==from) throw Error('날짜를 확인하세요.');
+  while (![1,3,5].includes(date.getUTCDay())) date.setUTCDate(date.getUTCDate()+1);
+  return date.toISOString().slice(0,10);
+}
 export const normalize = s => s.normalize('NFC').trim()
   .replace(/^(?:(?:어|음|아)[\s,.…]+)+/u,'')
   .replace(/[\s.!?…·。！？]/gu,'');
@@ -115,8 +126,7 @@ export function publishable(draft) {
 }
 export function planDates(anchor, count = 8) {
   const date = new Date(anchor.date+'T00:00:00Z');
-  if (Number.isNaN(+date) || date.toISOString().slice(0,10) !== anchor.date ||
-      ![1,3,5].includes(date.getUTCDay()) || !sources.every(s=>positive(anchor[s]))) {
+  if (!isExamDate(anchor.date) || !sources.every(s=>positive(anchor[s]))) {
     throw Error('월·수·금 기준일과 자료별 첫 번호를 확인하세요.');
   }
   return Array.from({length:count}, (_,i) => {

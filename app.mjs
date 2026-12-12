@@ -1,5 +1,5 @@
 import {decryptExam} from './exam-transfer.mjs';
-import {command,normalize,orderWords,today} from './core.mjs';
+import {command,normalize,orderWords,isExamDate,nextExamDate} from './core.mjs?v=10';
 import {store} from './store.mjs';
 import {Exam,weakWords} from './exam.mjs';
 import {mockPhotos} from './demo-data.mjs';
@@ -233,8 +233,16 @@ function review() {
   run.review={...snapshot(orderWords(words,'random')),id:crypto.randomUUID()};
   launch(run.review);
 }
-  $('examDate').value=today();
-  $('examDate').onchange=home;
+  const examDateInput=$('examDate');
+  examDateInput.value=nextExamDate();
+  examDateInput.onchange=()=>{
+    if (!isExamDate(examDateInput.value)) {
+      const next=nextExamDate(examDateInput.value || undefined);
+      examDateInput.value=next;
+      $('notice').textContent='시험은 월·수·금에 열립니다. '+next+'로 이동했어요.';
+    } else $('notice').textContent='';
+    home();
+  };
   $('accent').onchange=updateVoice;
   $('voicePreview').onclick=async()=>{
     const button=$('voicePreview');
@@ -249,7 +257,7 @@ function review() {
   };
   globalThis.speechSynthesis?.addEventListener('voiceschanged',updateVoice);
   $('start').onclick=()=>currentAssignment && begin(currentAssignment);
-  $('demo').onclick=()=>begin({date:today(),version:0,synthetic:true,
+  $('demo').onclick=()=>begin({date:$('examDate').value,version:0,synthetic:true,
     words:mockPhotos().flatMap(p=>p.words.map(w=>({...w,source:p.source,id:p.source+':'+w.number,
       rawMeaning:w.rawMeaning||'주의 깊은',answers:[w.rawMeaning||'주의 깊은']})))});
   $('importExam').onsubmit=async event=>{

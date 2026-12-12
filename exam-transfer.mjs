@@ -1,4 +1,4 @@
-import {publishable,sources} from './core.mjs';
+import {isExamDate,publishable,sources} from './core.mjs?v=10';
 const encoder=new TextEncoder();
 const magic=encoder.encode('VOCATEST1');
 const iterations=600_000;
@@ -6,7 +6,7 @@ function sameBytes(a,b){return a.every((value,index)=>value===b[index]);}
 function checked(item) {
   if (!item || typeof item.date!=='string' || !Number.isSafeInteger(item.version) || item.version<1 ||
       !Array.isArray(item.words) || item.words.length!==60 ||
-      ![1,3,5].includes(new Date(item.date+'T00:00:00Z').getUTCDay())) throw Error('시험 파일의 날짜, 버전 또는 문항 수를 확인하세요.');
+      !isExamDate(item.date)) throw Error('시험 파일의 날짜, 버전 또는 문항 수를 확인하세요.');
   const groups=Object.fromEntries(sources.map(source=>{
     const words=item.words.filter(w=>w?.source===source).map(w=>({...w,verified:true}));
     const from=Math.min(...words.map(w=>w.number));
