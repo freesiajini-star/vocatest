@@ -4,6 +4,8 @@ import {Exam,weakWords} from './exam.mjs';
 import {mockPhotos} from './demo-data.mjs';
 import {listen,pickVoice,speak,stopSpeech} from './speech.mjs';
 const $ = id=>document.getElementById(id);
+const recordings = new Map(['decide','decision','careful'].map(word=>[word,'./audio/'+word+'.ogg']));
+const demoRecording = (text,lang)=>lang==='en-US' ? recordings.get(text.toLowerCase()) : undefined;
 let run;
 let exam;
 let wake;
@@ -23,7 +25,8 @@ function updateVoice() {
   const lang=$('accent').value;
   const voice=pickVoice(lang);
   $('voice').textContent=voice ? (voice.lang.toLowerCase()===lang.toLowerCase()?'선택한 음성 · ':'대체 음성 · ')+voice.name :
-    '선택한 설치 음성을 찾지 못했습니다. 브라우저 기본 음성을 사용합니다.';
+    '이 브라우저에서 영어 음성을 찾지 못했습니다.';
+  $('voice').textContent+=(lang==='en-US'?' 미국식 예제는 발음 녹음으로 재생합니다.':'');
 }
 let currentAssignment;
 function renderAssignment(item) {
@@ -101,14 +104,24 @@ async function prompt(spell=false) {
   const text=exam.word.english;
   const parts=spell?[...(text.match(/[a-z]/gi)||[]).map(c=>c.toUpperCase()),text]:[text];
   for (const part of parts) {
+    const recording=run.synthetic ? demoRecording(part,lang) : undefined;
     const ok=await speak(part,lang,valid,time=>{
       if (!timing) return;
       latency.push({recognition:timing.end === undefined ? null : timing.final-timing.end,
         tts:time-timing.final,total:timing.end === undefined ? null : time-timing.end});
       timing=undefined;
-    });
+    },recording);
     if (!valid()) return;
-    if (!ok) {timing=undefined;fallback('영어 음성을 재생하지 못했습니다. 다시 듣기를 시도하세요.');return;}
+    if (!ok) {
+      timing=undefined;
+      if (spell && run.synthetic && demoRecording(text,lang)) {
+        $('heard').textContent='영어 음성이 없어 철자를 읽을 수 없습니다.';
+        await prompt();
+        return;
+      }
+      fallback(pickVoice(lang) || recording ? '영어 소리를 재생하지 못했습니다.' : '이 브라우저에 영어 음성이 없습니다. 영어 음성이 있는 브라우저에서 열거나 미국식 예제를 선택하세요.');
+      return;
+    }
   }
   hearing();
 }
@@ -218,6 +231,17 @@ function review() {
   $('examDate').value=today();
   $('examDate').onchange=home;
   $('accent').onchange=updateVoice;
+  $('voicePreview').onclick=async()=>{
+    const button=$('voicePreview');
+    const lang=$('accent').value;
+    button.disabled=true;
+    $('voiceFeedback').textContent='';
+    try {
+      const ok=await speak('careful',lang,()=>
+        !$('home').hidden && $('accent').value===lang,undefined,demoRecording('careful',lang));
+      if (!ok && !$('home').hidden) $('voiceFeedback').textContent='이 영어 음성을 재생할 수 없습니다.';
+    } finally {button.disabled=false;}
+  };
   globalThis.speechSynthesis?.addEventListener('voiceschanged',updateVoice);
   $('start').onclick=()=>currentAssignment && begin(currentAssignment);
   $('demo').onclick=()=>begin({date:today(),version:0,synthetic:true,

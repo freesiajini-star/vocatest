@@ -1,5 +1,5 @@
-const cacheName = 'word-check-shell-5';
-const shell = ['./','./index.html','./style.css','./app.mjs','./store.mjs','./speech.mjs','./core.mjs','./exam.mjs','./demo-data.mjs','./manifest.webmanifest'];
+const cacheName = 'word-check-shell-6';
+const shell = ['./','./index.html','./style.css','./app.mjs','./store.mjs','./speech.mjs','./core.mjs','./exam.mjs','./demo-data.mjs','./manifest.webmanifest','./audio/decide.ogg','./audio/decision.ogg','./audio/careful.ogg'];
 self.addEventListener('install', event => event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell))));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys =>
   Promise.all(keys.filter(key => key.startsWith('word-check-shell-') && key !== cacheName).map(key => caches.delete(key))))));

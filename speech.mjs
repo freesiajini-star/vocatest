@@ -1,8 +1,11 @@
 const syn = globalThis.speechSynthesis;
 export function pickVoice(lang) {
-  const voices = syn?.getVoices() || [];
-  return voices.find(v=>v.lang.toLowerCase()===lang.toLowerCase()) ||
-    voices.find(v=>v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+  const requested = lang.toLowerCase();
+  const family = requested.split('-')[0];
+  const voices = (syn?.getVoices() || []).filter(v=>v.lang.toLowerCase().split(/[-_]/u)[0]===family);
+  const accent = v=>v.lang.toLowerCase().replace('_','-')===requested;
+  return voices.find(v=>accent(v) && /natural|premium|enhanced|neural/iu.test(v.name)) ||
+    voices.find(accent) || voices.find(v=>/natural|premium|enhanced|neural/iu.test(v.name)) || voices[0];
 }
 let speaking;
 let mic;
@@ -14,7 +17,25 @@ export function stopSpeech() {
     try { mic.rec.abort(); } catch { /* Wait for the existing recognition to end. */ }
   }
 }
-export async function speak(text,lang,valid,onStart=()=>{}) {
+function playRecording(path,valid,onStart) {
+  return new Promise(resolve=>{
+    const player=new Audio(path);
+    const finish=ok=>{
+      clearTimeout(timer);
+      player.onplaying=player.onended=player.onerror=null;
+      if (speaking===finish) speaking=undefined;
+      player.pause();
+      resolve(ok);
+    };
+    const timer=setTimeout(()=>finish(false),9000);
+    speaking=finish;
+    player.onplaying=()=>{if(valid()) onStart(performance.now());};
+    player.onended=()=>finish(true);
+    player.onerror=()=>finish(false);
+    player.play().catch(()=>finish(false));
+  });
+}
+export async function speak(text,lang,valid,onStart=()=>{},recording) {
   if (mic) {
     const closed = await new Promise(resolve=>{
       const timeout = setTimeout(()=>resolve(false),2200);
@@ -22,13 +43,19 @@ export async function speak(text,lang,valid,onStart=()=>{}) {
     });
     if (!closed) return false;
   }
-  if (!valid() || !syn || !globalThis.SpeechSynthesisUtterance) return false;
+  if (!valid()) return false;
+  if (recording && globalThis.Audio) {
+    const played=await playRecording(recording,valid,onStart);
+    if (played || !valid()) return played;
+  }
+  if (!syn || !globalThis.SpeechSynthesisUtterance) return false;
+  const voice=pickVoice(lang);
+  if (lang.startsWith('en-') && !voice) return false;
   return new Promise(resolve=>{
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang=lang;
-    const voice=pickVoice(lang);
     if (voice) utterance.voice=voice;
-    utterance.rate=.94;
+    utterance.rate=lang.startsWith('en-') ? 1 : .94;
     const finish=ok=>{
       clearTimeout(timer);
       if (speaking===finish) speaking=undefined;
