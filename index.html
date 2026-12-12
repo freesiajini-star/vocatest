@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f7f4ed">
 <title>Voca Test · 영단어 시험</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body class="exam-page">
 <main class="shell">
@@ -32,6 +32,15 @@
         <button id="start" class="primary" disabled>시험 시작 <span aria-hidden="true">→</span></button>
         <button id="restore" disabled>이어서 하기</button>
       </div>
+      <details class="transfer-options">
+        <summary>엄마가 보낸 시험 열기</summary>
+        <form id="importExam" class="transfer-form">
+          <label>시험 파일 <input id="importFile" type="file" accept=".vocatest" required></label>
+          <label>시험 파일 암호 <input id="importPassword" type="password" minlength="12" maxlength="200" autocomplete="off" required></label>
+          <button class="primary">시험 가져오기</button>
+          <p class="hint" id="importStatus" role="status"></p>
+        </form>
+      </details>
       <button id="demo" class="text-button">예제 시험 시작 <span aria-hidden="true">↗</span></button>
     </section>
     <section class="panel preferences" aria-labelledby="preferences-title">
@@ -53,6 +62,7 @@
   <progress id="progress" aria-label="시험 진행"></progress>
   <div class="question" data-state="idle">
     <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <p id="answerPhase" hidden>정답 확인</p>
     <p id="status" aria-live="polite"></p>
     <p id="heard" aria-live="polite"></p>
   </div>
@@ -60,7 +70,8 @@
     <button id="repeat">다시 듣기</button><button id="spell">철자 듣기</button>
     <button id="unknown">모르겠어</button><button id="appeal">직전 답 다시 말하기</button>
   </div>
-  <form id="manual"><label>직접 답 입력 <input id="answer" autocomplete="off" required></label><button type="submit" class="primary">제출</button></form>
+  <button id="toggleManual" class="text-button" aria-controls="manual" aria-expanded="false">직접 입력</button>
+  <form id="manual" hidden><label>직접 답 입력 <input id="answer" autocomplete="off" required></label><button type="submit" class="primary">제출</button></form>
   <div class="buttons utility-actions"><button id="pause" class="text-button">일시 정지</button><button id="quit" class="text-button">시험 화면 닫기</button></div>
 </section>
 <section id="done" class="panel result-panel" aria-labelledby="result-title" hidden>
@@ -70,6 +81,7 @@
 </section>
 <p id="notice" class="feedback" role="status"></p>
 </main>
-<script type="module" src="./app.mjs?v=6"></script>
+<script type="module" src="./app.mjs?v=8"></script>
 </body>
 </html>
+

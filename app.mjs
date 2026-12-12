@@ -1,3 +1,4 @@
+import {decryptExam} from './exam-transfer.mjs';
 import {command,normalize,orderWords,today} from './core.mjs';
 import {store} from './store.mjs';
 import {Exam,weakWords} from './exam.mjs';
@@ -37,15 +38,17 @@ function renderAssignment(item) {
 async function home() {
   show('home');
   const date=$('examDate').value;
-  renderAssignment(store.read('published',{})[date]);
+  const imported=store.read('imported',{})[date];
+  renderAssignment(imported || store.read('published',{})[date]);
   $('restore').disabled=!store.read('session',null);
   updateVoice();
-  $('summary').textContent='공개 예제 · 합성 단어 60문항';
+  if (!imported) $('summary').textContent='공개 예제 · 합성 단어 60문항';
 }
 function render() {
   const {index,words}=exam.data;
   const state=exam.state;
   document.querySelector('.question').dataset.state=state;
+  $('answerPhase').hidden=state!=='feedback';
   const accepts=['listening','error'].includes(state);
   $('step').textContent=index+' / '+words.length+' 응답';
   $('progress').max=words.length;
@@ -73,6 +76,8 @@ async function acquireWake() {
 function releaseWake() {wake?.release().catch(()=>{});wake=undefined;}
 function fallback(message) {
   enter('error');
+  $('manual').hidden=false;
+  $('toggleManual').setAttribute('aria-expanded','true');
   $('status').textContent=message+' 직접 입력하거나 다시 듣기를 눌러 주세요.';
 }
 function hearing() {
@@ -247,6 +252,27 @@ function review() {
   $('demo').onclick=()=>begin({date:today(),version:0,synthetic:true,
     words:mockPhotos().flatMap(p=>p.words.map(w=>({...w,source:p.source,id:p.source+':'+w.number,
       rawMeaning:w.rawMeaning||'주의 깊은',answers:[w.rawMeaning||'주의 깊은']})))});
+  $('importExam').onsubmit=async event=>{
+    event.preventDefault();
+    const form=event.currentTarget;
+    const button=form.querySelector('button');
+    const file=$('importFile').files[0];
+    const password=$('importPassword');
+    if(!file || file.size>151000){$('importStatus').textContent='올바른 시험 파일을 선택하세요.';return;}
+    button.disabled=true;
+    try {
+      const item=await decryptExam(await file.arrayBuffer(),password.value);
+      const cache=store.read('imported',{});
+      cache[item.date]=item;
+      store.write('imported',cache);
+      $('examDate').value=item.date;
+      form.reset();
+      form.closest('details').open=false;
+      $('notice').textContent='시험을 가져왔습니다. 시험 시작을 누르세요.';
+      home();
+    } catch (error) {$('importStatus').textContent=error.message;}
+    finally {password.value='';button.disabled=false;}
+  };
   $('restore').onclick=()=>{run=store.read('session',null);if(run) launch(run[run.active]);};
   document.getElementById('review').onclick=review;
   $('back').onclick=home;
@@ -256,6 +282,12 @@ function review() {
   $('appeal').onclick=$('appealDone').onclick=appeal;
   $('quit').onclick=()=>{pause();home();};
   $('pause').onclick=()=>{if(exam.state==='paused'){prompt();acquireWake();}else pause();};
+  $('toggleManual').onclick=()=>{
+    const form=$('manual');
+    form.hidden=!form.hidden;
+    $('toggleManual').setAttribute('aria-expanded',String(!form.hidden));
+    if(!form.hidden && !$('answer').disabled) $('answer').focus();
+  };
   $('manual').onsubmit=event=>{event.preventDefault();answer($('answer').value);$('answer').value='';};
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden && !$('test').hidden && exam.state!=='paused') pause();
