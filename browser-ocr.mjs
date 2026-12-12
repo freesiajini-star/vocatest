@@ -6,7 +6,7 @@ let currentWorker;
 async function tool(status) {
   if (!currentWorker) {
     status('영어·한국어 인식 자료를 불러오는 중입니다.');
-    currentWorker=import(toolkit+'/tesseract.esm.min.js').then(({createWorker})=>createWorker(['eng','kor'],1,{
+    currentWorker=import(toolkit+'/tesseract.esm.min.js').then(({default:engine})=>engine.createWorker(['eng','kor'],1,{
       workerPath:toolkit+'/worker.min.js',
       corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',
       errorHandler:()=>{}
@@ -81,4 +81,5 @@ export async function browserOcr(file,options,status) {
     busy=false;
   }
 }
+
 
